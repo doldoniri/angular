@@ -21,7 +21,7 @@ import {
 } from '../../util/assert';
 import {assertIndexInExpandoRange, assertTIcu} from '../assert';
 import {attachPatchData} from '../context_discovery';
-import {setPropertyAndInputs} from '../instructions/shared';
+import {elementAttributeInternal, setPropertyAndInputs} from '../instructions/shared';
 import {
   ELEMENT_MARKER,
   I18nCreateOpCode,
@@ -35,7 +35,7 @@ import {
   TI18n,
   TIcu,
 } from '../interfaces/i18n';
-import {TNode} from '../interfaces/node';
+import {TNode, TNodeType} from '../interfaces/node';
 import {RElement, RNode, RText} from '../interfaces/renderer_dom';
 import {SanitizerFn} from '../interfaces/sanitization';
 import {ENVIRONMENT, HEADER_OFFSET, HYDRATION, LView, RENDERER, TView} from '../interfaces/view';
@@ -389,6 +389,8 @@ function applyMutableOpCodes(
   }
 }
 
+const ARIA_PREFIX = 'aria-';
+
 /**
  * Apply `I18nUpdateOpCodes` OpCodes
  *
@@ -446,6 +448,22 @@ function applyUpdateOpCodes(
                       sanitizeFn,
                     );
                   }
+                } else if (
+                  tNodeOrTagName.type === TNodeType.Element &&
+                  propName.startsWith(ARIA_PREFIX) &&
+                  propName.length > ARIA_PREFIX.length &&
+                  !tNodeOrTagName.inputs?.[propName] &&
+                  !tNodeOrTagName.hostDirectiveInputs?.[propName]
+                ) {
+                  // Like ɵɵariaProperty, write unclaimed ARIA bindings as attributes.
+                  elementAttributeInternal(
+                    tNodeOrTagName,
+                    lView,
+                    propName,
+                    value,
+                    sanitizeFn,
+                    null,
+                  );
                 } else {
                   const prevSelectedIndex = getSelectedIndex();
                   setSelectedIndex(nodeIndex);

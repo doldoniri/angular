@@ -2292,6 +2292,29 @@ describe('runtime i18n', () => {
     expect(innerDiv.getAttribute('class')).toBe('bar');
   });
 
+  it('should update a translated interpolated ARIA attribute', async () => {
+    TestBed.configureTestingModule({providers: [provideZonelessChangeDetection()]});
+
+    @Component({
+      template: '<button attr.aria-label="Before {{name()}} after" i18n-attr.aria-label></button>',
+    })
+    class App {
+      readonly name = signal('Alex');
+    }
+
+    loadTranslations({
+      [computeMsgId('Before {$INTERPOLATION} after')]: 'Avant {$INTERPOLATION} après',
+    });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+    expect(button.getAttribute('aria-label')).toBe('Avant Alex après');
+
+    fixture.componentInstance.name.set('Sam');
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-label')).toBe('Avant Sam après');
+  });
+
   it('should handle i18n attribute with directive inputs', () => {
     let calledTitle = false;
     let calledValue = false;
